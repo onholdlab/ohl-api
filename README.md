@@ -1,5 +1,7 @@
 # ohl-api
 
+獨立原型 [archetype 設計、路徑與限制](archetype/README.md) 使用另一個 Worker 與 D1，未掛入共用服務。
+
 onholdlab 所有網站與遊戲共用的後端：Cloudflare Worker + D1 資料庫（免費方案）。
 
 | 路徑 | 用途 | 誰在用 |

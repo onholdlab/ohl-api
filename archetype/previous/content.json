@@ -1,0 +1,641 @@
+{
+  "meta": {
+    "source": "archetype-gacha-content-v1 + blueprint v3",
+    "note": "數值全是暫定，改這裡不用改程式"
+  },
+  "board": {
+    "size": 27,
+    "worldCells": [
+      [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      [
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ]
+    ],
+    "junctions": [
+      8,
+      17,
+      26
+    ],
+    "startOffset": 3
+  },
+  "attrNames": [
+    "溫度",
+    "濕度",
+    "密度",
+    "亮度"
+  ],
+  "rules": {
+    "handSize": 4,
+    "playsPerTurn": 2,
+    "acts": 3,
+    "turnsPerAct": 6,
+    "loseAt": 14,
+    "winAtMost": 9,
+    "maxBonus": 3,
+    "tiers": {
+      "1": {
+        "rates": [
+          1.0,
+          1.0,
+          1.5
+        ],
+        "note": "2/2/3 的 ×0.5（每回合 1/1/1.5，累加器取整）"
+      },
+      "2": {
+        "rates": [
+          1.5,
+          1.5,
+          2.25
+        ],
+        "note": "2/2/3 的 ×0.75（1.5/1.5/2.25）"
+      },
+      "3": {
+        "rates": [
+          1.7,
+          1.9,
+          2.65
+        ],
+        "note": "2/2/3×0.75 到 3/4/5 的插值 f=0.15"
+      },
+      "4": {
+        "rates": [
+          2.2,
+          2.6,
+          3.5
+        ],
+        "note": "2/2/3×0.75 到 3/4/5 的插值 f=0.45"
+      },
+      "5": {
+        "rates": [
+          2.55,
+          3.25,
+          4.2
+        ],
+        "note": "2/2/3×0.75 到 3/4/5 的插值 f=0.70"
+      },
+      "6": {
+        "rates": [
+          2.75,
+          3.6,
+          4.55
+        ],
+        "note": "2/2/3×0.75 到 3/4/5 的插值 f=0.83"
+      },
+      "7": {
+        "rates": [
+          2.9,
+          3.8,
+          4.75
+        ],
+        "note": "插值（f≈0.9，手調 7→8 降幅）"
+      },
+      "8": {
+        "rates": [
+          3,
+          4,
+          5
+        ],
+        "note": "3/4/5"
+      }
+    },
+    "draftOffer": 3,
+    "reactionBonusOnlyIfLight": true,
+    "fatigue": false,
+    "gapLight": false,
+    "blankNear": false,
+    "tierNote": "rates＝每幕每回合生長格數（可小數，累加器取整：第 t 回合長 floor(Σ速度)−floor(前一回合 Σ速度)）。取代舊的 evenTurns／skipEvery 與 growth.extra。第 3～7 階的 f 是用 bot4 通關率調出來的（相鄰階 bot4 降幅 ≤25 點）。"
+  },
+  "reactionBonus": [
+    {
+      "attr": 2,
+      "class": "pos",
+      "light": 1
+    },
+    {
+      "attr": 3,
+      "class": "pos",
+      "light": 1
+    }
+  ],
+  "reactions": {
+    "opp|opp": {
+      "name": "旋風",
+      "light": 1,
+      "ops": [
+        {
+          "op": "whirl"
+        }
+      ],
+      "text": "+1 光，立刻再走 1～2 格（不觸發落點）"
+    },
+    "opp|pos": {
+      "name": "霧",
+      "light": 0,
+      "ops": [
+        {
+          "op": "drawNext",
+          "n": 1
+        }
+      ],
+      "text": "下回合多抽 1 張"
+    },
+    "opp|neg": {
+      "name": "裂地",
+      "light": 3,
+      "ops": [
+        {
+          "op": "attr",
+          "where": "sides",
+          "a": 2,
+          "d": -1
+        }
+      ],
+      "text": "+3 光，交界左右各 1 格密度 -1"
+    },
+    "pos|opp": {
+      "name": "綠洲",
+      "light": 2,
+      "ops": [],
+      "text": "+2 光"
+    },
+    "pos|pos": {
+      "name": "蒸氣",
+      "light": 1,
+      "ops": [
+        {
+          "op": "steam"
+        }
+      ],
+      "text": "+1 光，本回合下一次被動觸發兩次"
+    },
+    "pos|neg": {
+      "name": "野火",
+      "light": 3,
+      "ops": [
+        {
+          "op": "attr",
+          "where": "sides",
+          "a": 0,
+          "d": 1
+        }
+      ],
+      "text": "+3 光，交界左右各 1 格溫度 +1"
+    },
+    "neg|opp": {
+      "name": "凍土",
+      "light": 0,
+      "ops": [
+        {
+          "op": "skipAny",
+          "n": 1
+        }
+      ],
+      "text": "空白下一次生長跳過"
+    },
+    "neg|pos": {
+      "name": "結冰",
+      "light": 0,
+      "ops": [
+        {
+          "op": "bonusNext",
+          "n": 2
+        }
+      ],
+      "text": "下一張牌可多走 0～2 格"
+    },
+    "neg|neg": {
+      "name": "寒寂",
+      "light": 2,
+      "ops": [],
+      "text": "+2 光"
+    },
+    "meet": {
+      "name": "交會",
+      "light": 1,
+      "ops": [],
+      "text": "+1 光"
+    }
+  },
+  "cards": {
+    "step2": {
+      "name": "步行",
+      "steps": 2,
+      "ops": [],
+      "text": "走 2"
+    },
+    "step1": {
+      "name": "小步",
+      "steps": 1,
+      "ops": [
+        {
+          "op": "light",
+          "n": 1
+        }
+      ],
+      "text": "走 1，+1 光"
+    },
+    "stride": {
+      "name": "疾行",
+      "steps": 3,
+      "ops": [],
+      "text": "走 3"
+    },
+    "glow": {
+      "name": "光芒",
+      "steps": 1,
+      "ops": [
+        {
+          "op": "light",
+          "n": 2
+        }
+      ],
+      "text": "走 1，+2 光",
+      "aiValue": 3
+    },
+    "hermit_arch": {
+      "name": "閉關",
+      "steps": 1,
+      "ops": [
+        {
+          "op": "skipNearEnd"
+        }
+      ],
+      "text": "走 1，離你較近的空白端下次生長跳過",
+      "aiValue": 1
+    },
+    "hermit_sig": {
+      "name": "冰鏡",
+      "steps": 2,
+      "ops": [
+        {
+          "op": "attr",
+          "where": "land",
+          "a": 0,
+          "d": -1
+        },
+        {
+          "op": "attr",
+          "where": "next",
+          "a": 0,
+          "d": -1
+        }
+      ],
+      "text": "走 2，落點和下一格溫度 -1",
+      "aiValue": 1
+    },
+    "traveler_arch": {
+      "name": "遠行",
+      "steps": 4,
+      "ops": [
+        {
+          "op": "lightPassed",
+          "n": 1
+        }
+      ],
+      "text": "走 4，每經過 1 個交界 +1 光",
+      "aiValue": 2
+    },
+    "traveler_sig": {
+      "name": "海市蜃樓",
+      "steps": 3,
+      "ops": [
+        {
+          "op": "attr",
+          "where": "land",
+          "a": 1,
+          "d": -1
+        },
+        {
+          "op": "attr",
+          "where": "land",
+          "a": 3,
+          "d": 1
+        }
+      ],
+      "text": "走 3，落點濕度 -1、亮度 +1",
+      "aiValue": 1
+    },
+    "merchant_arch": {
+      "name": "交易",
+      "steps": 2,
+      "ops": [
+        {
+          "op": "swap"
+        }
+      ],
+      "text": "走 2，落點和左右任一格交換全部屬性",
+      "aiValue": 1
+    },
+    "merchant_sig": {
+      "name": "漲潮",
+      "steps": 2,
+      "ops": [
+        {
+          "op": "attr",
+          "where": "sides",
+          "a": 1,
+          "d": 1
+        }
+      ],
+      "text": "走 2，落點左右各 1 格濕度 +1",
+      "aiValue": 1
+    },
+    "magician_arch": {
+      "name": "變化",
+      "steps": 1,
+      "ops": [
+        {
+          "op": "adjustLand",
+          "d": 2
+        }
+      ],
+      "text": "走 1，落點任一屬性 ±2",
+      "aiValue": 1
+    },
+    "magician_sig": {
+      "name": "噴發",
+      "steps": 3,
+      "ops": [
+        {
+          "op": "light",
+          "n": 2
+        },
+        {
+          "op": "attr",
+          "where": "land",
+          "a": 0,
+          "d": 1
+        }
+      ],
+      "text": "走 3，+2 光，落點溫度 +1",
+      "aiValue": 3
+    },
+    "gatekeeper_arch": {
+      "name": "築牆",
+      "steps": 1,
+      "ops": [
+        {
+          "op": "skipEnd"
+        }
+      ],
+      "text": "走 1，指定空白一端，下次生長跳過",
+      "aiValue": 2
+    },
+    "gatekeeper_sig": {
+      "name": "冰封",
+      "steps": 2,
+      "ops": [
+        {
+          "op": "attr",
+          "where": "land",
+          "a": 0,
+          "d": -1
+        },
+        {
+          "op": "attr",
+          "where": "land",
+          "a": 2,
+          "d": 1
+        }
+      ],
+      "text": "走 2，落點溫度 -1、密度 +1",
+      "aiValue": 1
+    },
+    "messenger_arch": {
+      "name": "傳遞",
+      "steps": 3,
+      "ops": [
+        {
+          "op": "drawNext",
+          "n": 1
+        }
+      ],
+      "text": "走 3，下回合多抽 1 張",
+      "aiValue": 1
+    },
+    "messenger_sig": {
+      "name": "雲橋",
+      "steps": 0,
+      "jump": true,
+      "ops": [],
+      "text": "不走步數，直接跳到任一交界格",
+      "aiValue": 2
+    }
+  },
+  "chars": [
+    {
+      "id": "hermit",
+      "name": "隱士",
+      "world": "W1 雪原觀測站",
+      "attr": [
+        -2,
+        1,
+        -1,
+        1
+      ],
+      "passive": [
+        {
+          "op": "light",
+          "n": 1
+        },
+        {
+          "op": "lightIfNeighborBlank",
+          "n": 1
+        }
+      ],
+      "passiveText": "+1 光；左右任一格是空白再 +1",
+      "deck": [
+        "step2",
+        "step1",
+        "hermit_arch",
+        "hermit_sig"
+      ],
+      "pool": [
+        "hermit_arch",
+        "hermit_sig",
+        "stride",
+        "glow"
+      ]
+    },
+    {
+      "id": "traveler",
+      "name": "旅人",
+      "world": "W2 沙漠車站",
+      "attr": [
+        2,
+        -2,
+        -1,
+        0
+      ],
+      "passive": [
+        {
+          "op": "bonusNext",
+          "n": 1
+        }
+      ],
+      "passiveText": "下一張牌步數 +1（可不用）",
+      "deck": [
+        "step2",
+        "step1",
+        "traveler_arch",
+        "traveler_sig"
+      ],
+      "pool": [
+        "traveler_arch",
+        "traveler_sig",
+        "stride",
+        "glow"
+      ]
+    },
+    {
+      "id": "merchant",
+      "name": "商人",
+      "world": "W3 運河市集",
+      "attr": [
+        1,
+        2,
+        2,
+        0
+      ],
+      "passive": [
+        {
+          "op": "light",
+          "n": 1
+        },
+        {
+          "op": "lightIfJtrig",
+          "n": 1
+        }
+      ],
+      "passiveText": "+1 光；本回合已踩過交界再 +1",
+      "deck": [
+        "step2",
+        "step1",
+        "merchant_arch",
+        "merchant_sig"
+      ],
+      "pool": [
+        "merchant_arch",
+        "merchant_sig",
+        "stride",
+        "glow"
+      ]
+    },
+    {
+      "id": "magician",
+      "name": "魔術師",
+      "world": "W4 火山溫泉",
+      "attr": [
+        2,
+        1,
+        1,
+        -1
+      ],
+      "passive": [
+        {
+          "op": "adjustNear",
+          "range": 2,
+          "d": 1
+        }
+      ],
+      "passiveText": "距離 2 格內選一格，任一屬性 ±1",
+      "deck": [
+        "step2",
+        "step1",
+        "magician_arch",
+        "magician_sig"
+      ],
+      "pool": [
+        "magician_arch",
+        "magician_sig",
+        "stride",
+        "glow"
+      ]
+    },
+    {
+      "id": "gatekeeper",
+      "name": "守門人",
+      "world": "W5 冰洞",
+      "attr": [
+        -1,
+        -1,
+        2,
+        -2
+      ],
+      "passive": [
+        {
+          "op": "guard"
+        }
+      ],
+      "passiveText": "空白下一次生長若會長進本世界，改成不長",
+      "deck": [
+        "step2",
+        "step1",
+        "gatekeeper_arch",
+        "gatekeeper_sig"
+      ],
+      "pool": [
+        "gatekeeper_arch",
+        "gatekeeper_sig",
+        "stride",
+        "glow"
+      ]
+    },
+    {
+      "id": "messenger",
+      "name": "信使",
+      "world": "W6 雲海",
+      "attr": [
+        -1,
+        2,
+        -2,
+        1
+      ],
+      "passive": [
+        {
+          "op": "draw",
+          "n": 1
+        }
+      ],
+      "passiveText": "抽 1 張",
+      "deck": [
+        "step2",
+        "step1",
+        "messenger_arch",
+        "messenger_sig"
+      ],
+      "pool": [
+        "messenger_arch",
+        "messenger_sig",
+        "stride",
+        "glow"
+      ]
+    }
+  ]
+}
