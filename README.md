@@ -1,5 +1,7 @@
 # ohl-api
 
+獨立原型 [archetype 設計、路徑與限制](archetype/README.md) 使用另一個 Worker 與 D1，未掛入共用服務。
+
 onholdlab 所有網站與遊戲共用的後端：Cloudflare Worker + D1 資料庫（免費方案）。
 
 | 路徑 | 用途 | 誰在用 |
@@ -49,6 +51,8 @@ npx wrangler d1 execute ohl-db --remote --file=scores-import.sql
 匯出完成且顯示筆數後才執行匯入；匯出檔直接以 UTF-8 寫入，不需 PowerShell 重新導向。搬移期間先停止送出舊成績，避免分頁讀取時資料變動。
 
 ## 本機測試
+
+原型牌另有 `archetype-d1` CI job，使用鎖版套件、Wrangler dry-run 與 Miniflare 暫存 D1 執行整合及並發測試，見 [重現方式](archetype/README.md)。
 
 需要 Node.js 22.13 以上，執行 `node --test`。測試使用記憶體 SQLite，不會連線或修改正式資料。
 
