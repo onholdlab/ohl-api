@@ -113,3 +113,25 @@ test('cutover preserves only the newest live legacy run and protects historical 
     assert.equal(db.prepare('SELECT count(*) n FROM expired_draws').get().n,0)
   }finally{db.close()}
 })
+
+test('expiry count and batch use an event + deadline range lookup',t=>{
+  const {db}=fixture(t)
+  for(const sql of ['SELECT COUNT(*) FROM expired_draws','SELECT draw_id FROM expired_draws LIMIT 1000']){
+    const plan=db.prepare('EXPLAIN QUERY PLAN '+sql).all().map(r=>r.detail).join('\n')
+    assert.match(plan,/SEARCH d USING (?:COVERING )?INDEX draws_event_end .*event=\? AND end_ms</)
+    assert.doesNotMatch(plan,/SCAN (?:d|draws)\b/)
+  }
+})
+test('unfreeze audits only committed 1 to 0 transitions',t=>{
+  const {db,add}=fixture(t)
+  add('u')
+  const rows=()=>db.prepare('SELECT * FROM event_unfreeze_audit ORDER BY id').all()
+  db.exec('UPDATE events SET frozen=0; UPDATE events SET frozen=1; UPDATE events SET frozen=1')
+  assert.equal(rows().length,0)
+  db.exec('BEGIN; UPDATE events SET frozen=0; ROLLBACK')
+  assert.equal(rows().length,0)
+  db.exec('UPDATE events SET frozen=0; UPDATE events SET frozen=0')
+  assert.deepEqual({...rows()[0]},{id:1,event:'event',old_frozen:1,new_frozen:0,at_ms:Date.UTC(2024,7,28)})
+  db.exec('UPDATE events SET frozen=1; UPDATE events SET frozen=0')
+  assert.equal(rows().length,2)
+})

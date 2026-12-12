@@ -1,6 +1,6 @@
 CREATE TABLE accounts(
  uid TEXT PRIMARY KEY,
- heroes TEXT NOT NULL DEFAULT '{"hermit":"M","traveler":"M","merchant":"M"}',
+ heroes TEXT NOT NULL DEFAULT '{"traveler":"M","merchant":"M","gatekeeper":"M"}',
  collection TEXT NOT NULL DEFAULT '{}',
  tickets INTEGER NOT NULL DEFAULT 20 CHECK(tickets>=0),
  pity INTEGER NOT NULL DEFAULT 0 CHECK(pity BETWEEN 0 AND 9),
@@ -75,10 +75,22 @@ END;
 CREATE TRIGGER keep_event BEFORE DELETE ON events BEGIN
  SELECT raise(ABORT,'event cannot be removed');
 END;
+CREATE TABLE event_unfreeze_audit(
+ id INTEGER PRIMARY KEY,
+ event TEXT NOT NULL REFERENCES events(event),
+ old_frozen INTEGER NOT NULL, new_frozen INTEGER NOT NULL, at_ms INTEGER NOT NULL
+);
+CREATE TRIGGER audit_unfreeze AFTER UPDATE OF frozen ON events
+WHEN OLD.frozen=1 AND NEW.frozen=0 BEGIN
+ INSERT INTO event_unfreeze_audit(event,old_frozen,new_frozen,at_ms)
+ VALUES(NEW.event,OLD.frozen,NEW.frozen,unixepoch()*1000);
+END;
+CREATE INDEX draws_event_end ON draws(event,end_ms);
 CREATE VIEW expired_draws AS
- SELECT d.rowid AS draw_id FROM draws d JOIN events e ON d.event=e.event
- WHERE e.frozen=0 AND e.end_ms IS NOT NULL AND typeof(d.end_ms)='integer'
- AND d.end_ms>d.at_ms AND max(d.end_ms,e.end_ms)<=unixepoch()*1000-180*86400000;
+ SELECT d.rowid AS draw_id FROM events e CROSS JOIN draws d
+ WHERE e.frozen=0 AND e.end_ms<=unixepoch()*1000-180*86400000
+ AND d.event=e.event AND d.end_ms<=unixepoch()*1000-180*86400000
+ AND typeof(d.end_ms)='integer' AND d.end_ms>d.at_ms;
 DROP TRIGGER retention;
 CREATE TRIGGER retention BEFORE DELETE ON draws
 WHEN NOT EXISTS (SELECT 1 FROM expired_draws WHERE draw_id=OLD.rowid) BEGIN

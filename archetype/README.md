@@ -35,7 +35,16 @@
 |sessions|token 雜湊 → uid、期限|
 |draws|uid + key、唯一 uid + seq，活動、時間、機率快照、取樣、獎品、保底與票數，禁止更新和提前刪除|
 |runs|uid + seed，規則版、配置、有效期、操作與結算狀態，勝敗分存狀態值|
-|percentile_bins|預留賽季、版本、模式、難度、指標、桶與人數。未寫入、無排行 API。未來按每人最佳有效局去重，同分同桶，再計累積比例|
+|percentile_bins|預留賽季、版本、模式、難度、指標、桶與人數。未寫入、無排行 API。|
+|event_unfreeze_audit|每次解除凍結保留流水號、活動代號、變更前後狀態及 UTC 毫秒時間。由資料庫觸發器寫入，不含操作人。|
+
+### 排行榜上線前提
+
+目前不做排行榜。依 Claude 的設計決定，未來每期只取每人第一次完成的局，或採計含敗局的勝率。首局不論勝敗都不能被後續成績取代。勝率以勝局除以全部結算局，含敗局、被新局取代與逾期記敗，須達該期公布的最低局數才列入。採用哪種指標及最低局數留待推出前確定。
+
+排行榜上線前必須完成每回合承諾與揭露。排名局不下發能預知整局的 seed。伺服器以專用祕鑰和固定編碼的局號、回合號計算 `HMAC(secret, run, t)`，先公布該值的雜湊。玩家鎖定本回合操作後才取得該值，驗證承諾並據此產生該步隨機結果。伺服器按順序持久化操作與揭露，每回合同一操作可重試取得原回應，不允許改選。最終驗證必須能按回合重播。仍須防自動化操作。
+
+代價是每回合都依賴連線，18 回合約需 18 次操作往返（下一回合承諾可隨回應附帶），增加延遲、請求、儲存、祕鑰管理及斷線復原成本。現有一次上傳的成本估算不適用於排名局。
 
 ## 合規對照與上線條件
 
@@ -68,7 +77,7 @@
 node --test
 node archetype/bench.mjs
 cd archetype
-npm install --no-save --package-lock=false wrangler@4.173.1 miniflare@5.20261116.0-beta
+npm ci
 npx wrangler deploy --dry-run --outdir .wrangler/check
 node smoke.mjs
 ```
@@ -118,4 +127,6 @@ smoke.mjs 在暫存 D1 建表，用 provision 建立一小時 session，依序�
 新庫執行完整 schema.sql。從本專案舊骨架升級時，停寫並備份後只執行從 `-- R5 CUTOVER` 開始的區段一次。舊版開局時間由原兩小時期限反推，同帳號只保留最新有效局，其餘未結算局記敗。以切版當下的 legacy_runs 清單限定前版，之後新增舊版列也不在清單內。移除舊程式前檢查清單內最大 expires 已過。每分鐘的到期處理器每次至多補登 1,000 局，未部署不會執行。客戶端到期即不能交局，不依賴定時器。
 
 活動展延使用 UPDATE events，禁止以取代整列的方式繞過期限或凍結。常駐池的 NULL 視作無限期。事件日期是保存保護，月度揭露期仍由 pool.mjs 產生。
-本機 smoke.mjs 另用 Miniflare 的暫存 D1 並發發送同 key 與不同 key 的同序號抽卡、12 次開局及 10 次結算。這些整合測試獨立於 node --test，不在正式環境執行。
+CI 的 archetype-d1 job 與本機使用同一份鎖檔（Wrangler 4.163.0、Miniflare 5.20261116.0-beta）。smoke.mjs 會呼叫 concurrency.mjs，在暫存 D1 並發發送同 key 與不同 key 的同序號抽卡、12 次開局及 10 次結算。這些整合測試獨立於 node --test，不在正式環境執行。
+
+SQL 直接新增帳號時，heroes 預設旅人、商人、守門人。provision 仍另保留隱士。舊帳號 POST /start 省略 team 且缺預設角色時，回 409 與 missingHeroes 陣列（角色 ID，依預設隊伍順序），不開局。expired_draws 先找可清理活動，再以 draws(event, end_ms) 範圍查找。events.frozen 只有 1 → 0 會在同一交易新增一筆稽核紀錄。

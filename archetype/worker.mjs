@@ -124,7 +124,11 @@ async function route(req,db){
     if(b.mode===undefined) b.mode=1
   }
   validate(b)
-  check(b.team.every(id=>Object.hasOwn(heroes,id)),409)
+  const missingHeroes=b.team.filter(id=>!Object.hasOwn(heroes,id))
+  if(path==='POST /start'&&missingHeroes.length){
+    return {error:409,missingHeroes}
+  }
+  check(!missingHeroes.length,409)
   const team=json(b.team)
   if(path==='POST /start'){
     const seed=crypto.getRandomValues(new Uint32Array(1))[0],expires=now+7200000
@@ -156,7 +160,10 @@ export default {
   async scheduled(_event,env){await expireRuns(env.DB)},
   async fetch(req,env){
     const headers={'Cache-Control':'no-store'}
-    try{return Response.json(await route(req,env.DB),{headers})}
+    try{
+      const body=await route(req,env.DB)
+      return Response.json(body,{headers,status:body.error??200})
+    }
     catch(e){
       const status=[400,401,404,409,413,429].includes(e.status)?e.status:500
       return Response.json({error:status},{status,headers})

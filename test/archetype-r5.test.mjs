@@ -53,3 +53,30 @@ test('200 independent rules bot logs including P3 pushes',()=>{
   }
   assert.ok(pushes>0)
 })
+
+test('three different teams replay both modes with preview and push bots across tiers',()=>{
+  const source=structuredClone(content)
+  Object.assign(source.rules,flags)
+  const E=engine.create(source),B=bots.create(E),V=E.V
+  let count=0
+  for(const team of [[1,2,4],[0,3,5],[5,4,0]]){
+    for(const id of ['6b',7]) for(const mode of [0,1]) for(let tier=1;tier<=8;tier++){
+      const bot=B[id],s=E.makeState(),log=[],seed=1000+count++
+      const wrap=(name,fn)=>(...args)=>{
+        const choice=fn(...args)
+        log.push([name??args[1],choice])
+        return choice
+      }
+      const clear=E.runGame(s,{team,mode,tier,seed},{
+        choosePlay:wrap('play',bot.choosePlay),pick:wrap(null,bot.pick),
+        spendEnd:wrap('spend',bot.spendEnd),spendAct:wrap('spendAct',bot.spendAct),
+        draft:wrap('draft',bot.draft)
+      })
+      const turn=s.v[V.TURN],blank=s.v[V.BL_COUNT]
+      log.push(['result',[s.v[V.STATUS],turn,blank]])
+      const cfg={team:team.map(i=>source.chars[i].id),mode,tier,seed}
+      assert.deepEqual(replay(cfg,log),{clear,turn,blank},JSON.stringify({id,...cfg}))
+    }
+  }
+  assert.equal(count,96)
+})

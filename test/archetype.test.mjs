@@ -226,3 +226,21 @@ test('only live pre-cutover runs can use legacy replay',async t=>{
   await call('finish',{...cfg,seed:seed+1,log},409)
   await call('start',cfg)
 })
+
+test('SQL defaults match the R5 starter lineup',async t=>{
+  const {db}=await setup(t)
+  db.exec("INSERT INTO accounts(uid) VALUES('direct')")
+  const row=db.prepare("SELECT heroes FROM accounts WHERE uid='direct'").get()
+  assert.deepEqual(Object.keys(JSON.parse(row.heroes)),starter)
+})
+test('implicit team explains missing heroes without replacing an active game',async t=>{
+  const {db,call}=await setup(t)
+  const {seed}=await call('start',cfg)
+  const change=db.prepare("UPDATE accounts SET heroes=? WHERE uid='u'")
+  change.run(JSON.stringify({hermit:'M',traveler:'M',merchant:'F'}))
+  const error=await call('start',{tier:1},409)
+  assert.deepEqual(error.missingHeroes,['gatekeeper'])
+  change.run(JSON.stringify({merchant:'M'}))
+  assert.deepEqual((await call('start',{tier:1},409)).missingHeroes,['traveler','gatekeeper'])
+  assert.equal(db.prepare('SELECT seed FROM runs WHERE finished IS NULL').get().seed,seed)
+})
