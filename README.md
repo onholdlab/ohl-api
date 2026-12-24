@@ -47,6 +47,8 @@ node scripts/export-supabase-scores.mjs scores-import.sql
 npx wrangler d1 execute ohl-db --remote --file=scores-import.sql
 ```
 
+舊表用 `scripts/supabase-old-board-lock.sql` 關掉公開讀寫之後，這支腳本會讀不到資料，要搬就從 Supabase 後台匯出。
+
 匯出完成且顯示筆數後才執行匯入；匯出檔直接以 UTF-8 寫入，不需 PowerShell 重新導向。搬移期間先停止送出舊成績，避免分頁讀取時資料變動。
 
 ## 本機測試
