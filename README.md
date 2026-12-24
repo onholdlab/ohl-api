@@ -10,6 +10,7 @@ onholdlab 所有網站與遊戲共用的後端：Cloudflare Worker + D1 資料�
 
 - 有 `Origin` 的請求只接受 `https://onholdlab.com`、`https://www.onholdlab.com`、`https://onholdlab.github.io`，以及本機 HTTP（`localhost` 或 `127.0.0.1`，可帶埠號）。正式網址須完全相同，例如 `http://onholdlab.com`、`https://onholdlab.com.evil.example` 都會被拒絕。未帶 `Origin` 的請求仍可使用 API，回應沿用 `https://onholdlab.github.io` 作為預設 CORS 來源。
 - 不存 IP、不用 cookie。
+- 排行榜不回裝置代碼，`device` 欄是由裝置代碼單向算出的公開代碼（`p_` 加 24 個 16 進位字，算式見 `src/worker.js` 的 `publicCode`）。拿公開代碼送分會被拒絕，避免有人用榜上別人的名義送分。
 - 每天台灣時間 11:17 會呼叫一次 8棒接力的 Supabase，讓它不會因閒置一週被暫停。8棒接力仍留在 Supabase。
 - 新增遊戲：改 `src/worker.js` 最上面的 `SCORE_RULES`、`EVENT_GAMES`、`EVENT_KINDS`，再部署一次。
 
