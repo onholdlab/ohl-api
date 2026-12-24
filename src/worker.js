@@ -48,12 +48,20 @@ async function feedback(req, env) {
 }
 
 /* ---------- 排行榜 ---------- */
+/* 裝置代碼是送分時證明「我是本人」的東西，不能公開。排行榜只回由它單向算出的公開代碼，
+   網頁（crossroad/js/board.js 的 publicCode）用同一條算式認出哪一列是自己。改算式要兩邊一起改。 */
+const PUBLIC_CODE = /^p_[0-9a-f]{24}$/;
+async function publicCode(device) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ohl-board:' + device));
+  return 'p_' + [...new Uint8Array(h).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function submitScore(req, env) {
   const b = await body(req);
   if (!b) return json(req, { error: 'invalid' }, 400);
   const game = str(b.game, 20), rule = SCORE_RULES[game];
   const name = str(b.name, 12), device = str(b.device, 40), score = Number(b.score);
-  if (!rule || !name || device.length < 8 || !(score >= rule[0] && score <= rule[1]))
+  if (!rule || !name || device.length < 8 || PUBLIC_CODE.test(device) || !(score >= rule[0] && score <= rule[1]))
     return json(req, { error: 'invalid' }, 400);
   const now = Date.now();
   /* 同一台裝置 5 秒內只能送一筆 */
@@ -75,7 +83,7 @@ async function leaderboard(req, env, url) {
               ROW_NUMBER() OVER (PARTITION BY device ORDER BY score DESC, at ASC) AS rn
        FROM scores WHERE game = ?)
      WHERE rn = 1 ORDER BY score DESC, at ASC LIMIT ?`).bind(game, limit).all();
-  return json(req, results || []);
+  return json(req, await Promise.all((results || []).map(async r => ({ name: r.name, score: r.score, device: await publicCode(r.device) }))));
 }
 
 /* ---------- 計數 ---------- */
