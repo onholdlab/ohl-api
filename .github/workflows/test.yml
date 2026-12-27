@@ -16,3 +16,23 @@ jobs:
         with:
           node-version: 22
       - run: node --test
+  archetype-d1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: archetype
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: archetype/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Bundle Worker locally
+        run: ./node_modules/.bin/wrangler deploy --dry-run --outdir .wrangler/check
+      - name: Run smoke.mjs and concurrency.mjs on ephemeral D1
+        run: node smoke.mjs
